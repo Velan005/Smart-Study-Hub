@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Hackathon Agent</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f0f2f5; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        header { text-align: center; margin-bottom: 30px; }
+        h1 { color: #333; margin-bottom: 10px; }
+        .status { padding: 10px; border-radius: 5px; margin: 10px 0; }
+        .online { background: #d4edda; color: #155724; }
+        .offline { background: #f8d7da; color: #721c24; }
+        .main { display: flex; gap: 20px; }
+        .sidebar { width: 300px; background: white; padding: 20px; border-radius: 10px; }
+        .chat-area { flex: 1; background: white; padding: 20px; border-radius: 10px; }
+        .messages { height: 400px; overflow-y: auto; border: 1px solid #ddd; padding: 15px; margin-bottom: 20px; border-radius: 5px; }
+        .message { margin-bottom: 10px; padding: 10px; border-radius: 5px; }
+        .user { background: #007bff; color: white; text-align: right; }
+        .ai { background: #e9ecef; }
+        .input-area { display: flex; gap: 10px; }
+        input { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 5px; }
+        button { padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .upload-area { border: 2px dashed #007bff; padding: 20px; text-align: center; margin: 20px 0; border-radius: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 AI Hackathon Agent</h1>
+            <p>Chat with your documents using local AI</p>
+            <div id="status" class="status offline">Checking connection...</div>
+        </header>
+        
+        <div class="main">
+            <div class="sidebar">
+                <h3>📁 Upload Documents</h3>
+                <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+                    <p>Click to upload or drag & drop</p>
+                    <p><small>Supports: .txt, .pdf, .md</small></p>
+                </div>
+                <input type="file" id="fileInput" style="display: none;">
+                
+                <h3>🧠 AI Model</h3>
+                <select id="modelSelect" style="width: 100%; padding: 10px; margin-top: 10px;">
+                    <option value="mistral">Mistral 7B</option>
+                    <option value="tinyllama">TinyLlama 1.1B (Fast)</option>
+                    <option value="llama2">Llama 2 7B</option>
+                </select>
+            </div>
+            
+            <div class="chat-area">
+                <div class="messages" id="messages">
+                    <div class="message ai">👋 Hello! Upload documents and ask me questions!</div>
+                </div>
+                <div class="input-area">
+                    <input type="text" id="messageInput" placeholder="Ask about your documents...">
+                    <button onclick="sendMessage()">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+        
+        async function checkHealth() {
+            try {
+                const res = await fetch(`${API_BASE}/api/health`);
+                const data = await res.json();
+                const status = document.getElementById('status');
+                status.className = data.ollama === 'running' ? 'status online' : 'status offline';
+                status.textContent = data.ollama === 'running' ? '✅ Connected to AI' : '❌ Install Ollama first';
+            } catch (e) {
+                document.getElementById('status').textContent = '❌ Backend not running';
+            }
+        }
+        
+        async function uploadFile(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            try {
+                const res = await fetch(`${API_BASE}/api/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                addMessage(`✅ Uploaded: ${file.name}`, 'ai');
+            } catch (e) {
+                addMessage('❌ Upload failed', 'ai');
+            }
+        }
+        
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            if (!message) return;
+            
+            addMessage(message, 'user');
+            input.value = '';
+            
+            const model = document.getElementById('modelSelect').value;
+            
+            try {
+                const res = await fetch(`${API_BASE}/api/chat?question=${encodeURIComponent(message)}&model=${model}`);
+                const data = await res.json();
+                addMessage(data.answer, 'ai');
+            } catch (e) {
+                addMessage('❌ Error connecting to AI', 'ai');
+            }
+        }
+        
+        function addMessage(text, type) {
+            const messages = document.getElementById('messages');
+            const div = document.createElement('div');
+            div.className = `message ${type}`;
+            div.textContent = text;
+            messages.appendChild(div);
+            messages.scrollTop = messages.scrollHeight;
+        }
+        
+        // Event Listeners
+        document.getElementById('messageInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+        
+        document.getElementById('fileInput').addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            files.forEach(uploadFile);
+        });
+        
+        // Initial check
+        checkHealth();
+    </script>
+</body>
+</html>

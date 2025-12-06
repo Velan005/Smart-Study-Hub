@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+*.egg-info/
+.pytest_cache/
+
+# Backend
+ai-hackathon-agent/backend/data/
+ai-hackathon-agent/backend/.env
+ai-hackathon-agent/backend/venv/
+
+# Node
+node_modules/
+.next/
+.npm
+*.log
+npm-debug.log*
+
+# Frontend
+smart-study-hub/frontend/.next/
+smart-study-hub/frontend/node_modules/
+smart-study-hub/frontend/.env.local
+smart-study-hub/frontend/out/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# OS
+Thumbs.db
+desktop.ini
+
+# Test files
+test_upload.txt
+test.txt
+*.tmp
